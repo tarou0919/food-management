@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>デモデータ | 飲食店舗 統合管理システム</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<script src="js/nav.js"></script>
+<div class="page">
+<div class="card">
+  <div class="sec">デモデータ ランダム生成</div>
+  <p style="font-size:13px;color:var(--text2);margin-bottom:16px;line-height:1.7">
+    飲食店舗 統合管理システムのサンプルデータを一括投入します。<br>
+    ボタンを押すたびに異なるデータが生成されます。
+  </p>
+  <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:1rem">
+    <div class="stat"><div class="sv" id="sm0">0</div><div class="sl">クレーム記録</div></div>
+    <div class="stat"><div class="sv" id="sm1">0</div><div class="sl">登録機器数</div></div>
+    <div class="stat"><div class="sv" id="sm2">0</div><div class="sl">実績件数</div></div>
+    <div class="stat"><div class="sv" id="sm3">0</div><div class="sl">案件件数</div></div>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:1rem">
+    <div class="f"><label>クレーム記録件数</label><input type="number" id="qc-n" value="15" min="3" max="50"></div>
+    <div class="f"><label>登録機器数</label><input type="number" id="eq-n" value="8" min="2" max="20"></div>
+    <div class="f"><label>実績日数</label><input type="number" id="prod-n" value="30" min="7" max="90"></div>
+    <div class="f"><label>案件件数</label><input type="number" id="ord-n" value="10" min="3" max="20"></div>
+  </div>
+  <div style="height:8px;background:var(--border);border-radius:4px;overflow:hidden;margin:12px 0"><div id="prog" style="height:100%;background:var(--info);border-radius:4px;width:0%;transition:width .4s"></div></div>
+  <div style="background:var(--bg2);border-radius:var(--radius);padding:10px 12px;font-size:12px;line-height:1.8;color:var(--text2);min-height:52px;white-space:pre-wrap" id="log">ボタンを押してデモデータを生成してください。</div>
+  <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap">
+    <button class="btn btn-p" style="font-size:14px;padding:10px 24px" id="btn-load" onclick="loadAll()">デモデータを生成・投入する</button>
+    <button class="btn" onclick="checkStatus()">現在のデータを確認</button>
+    <button class="btn btn-d" onclick="clearAll()">全データをクリア</button>
+  </div>
+</div>
+<div class="card">
+  <div class="sec">各ページへのリンク</div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <a href="index.html" class="btn btn-p">ダッシュボード</a>
+    <a href="quality.html" class="btn">① クレーム管理</a>
+    <a href="equipment.html" class="btn">② 厨房機器管理</a>
+    <a href="production.html" class="btn">③ 売上・提供実績</a>
+    <a href="schedule.html" class="btn">④ 発注・納品管理</a>
+    <a href="skillmap.html" class="btn">⑤ スタッフスキル</a>
+  </div>
+</div>
+</div>
+<script src="js/shared.js"></script>
+<script src="js/industry_data.js"></script>
+<script>
+function setProg(p){document.getElementById('prog').style.width=p+'%';}
+function setLog(m){document.getElementById('log').textContent+='\n'+m;}
+function sleep(ms){return new Promise(r=>setTimeout(r,ms));}
+
+function makeQC(n){
+  const st=['未処置','未処置','対応中','対応中','処置済'];
+  return Array.from({length:n},(_,i)=>({
+    id:Date.now()+i,date:dAgo(rnd(0,25)),
+    process:pick(IND_PROCS_QC),
+    lot:'REC-'+String(100+i).padStart(3,'0'),
+    type:pick(IND_DEFECTS),qty:rnd(1,5),
+    person:pick(IND_PERSONS),
+    desc:pick(IND_PROCS_QC)+'にて'+pick(IND_DEFECTS)+'を確認。',
+    n1:'直接原因を特定',n2:'管理プロセスの不備',n3:'教育・訓練不足',n4:'手順書が未整備',n5:'管理体制の問題',
+    action:'是正処置を実施し再発防止策を策定する',
+    photos:[],status:pick(st),sev:pick(['軽微','中程度','重大']),mgr:pick(IND_PERSONS),
+    createdAt:new Date().toLocaleString('ja-JP')
+  }));
+}
+
+function makeEQ(n){
+  const cycles=['7','30','90','180','365'];
+  const eqs=IND_EQ.slice(0,n).map((e,i)=>({
+    id:1000+i,name:e.name,eqId:e.eqId,line:e.line,type:e.type,
+    intro:dAgo(rnd(100,1000)),nextInspection:dFrom(e.d),
+    cycle:pick(cycles),person:pick(IND_PERSONS),email:'',note:''
+  }));
+  const ft=['機器故障','電気系統','消耗品交換','定期メンテ'];
+  const fr=['修理完了','修理完了','修理完了','部品待ち','経過観察'];
+  const hists=Array.from({length:Math.max(2,Math.floor(n*0.75))},(_,i)=>{
+    const eq=pick(eqs);
+    return {id:2000+i,eqId:eq.id,date:dAgo(rnd(1,30)),type:pick(ft),person:pick(IND_PERSONS),stop:rnd(15,180),cost:rnd(1,50)*10000,desc:'点検中に異常を確認。対応済み。',result:pick(fr),createdAt:new Date().toLocaleString('ja-JP')};
+  });
+  return {eqs,hists};
+}
+
+function makeProd(days){
+  let id=3000;const recs=[];
+  for(let day=days-1;day>=0;day--){
+    const date=dAgo(day);
+    IND_LINES.forEach((line,li)=>{
+      const plan=rnd(250,350),actual=rnd(Math.floor(plan*.85),plan),good=actual-rnd(0,Math.floor(actual*.06));
+      const run=rnd(380,480),pt=480,ct=rnd(80,110);
+      const y=Math.round((good/actual)*1000)/10,av=Math.round((run/pt)*1000)/10;
+      const pf=Math.min(100,Math.round(((actual*(ct/60))/run)*1000)/10);
+      const o=Math.round((av/100)*(pf/100)*(y/100)*1000)/10;
+      recs.push({id:id++,date,line,eq:'',plan,actual,good,run,plantime:pt,stop:pt-run,ct,person:IND_PERSONS[li%IND_PERSONS.length],shift:rnd(0,1)?'日勤':'夜勤',memo:'',yieldRate:y,avail:av,perf:pf,oee:o,createdAt:new Date().toLocaleString('ja-JP')});
+    });
+  }
+  return recs;
+}
+
+function makeOrders(n){
+  const dues=[-2,0,1,3,5,7,10,14,20,30];
+  const pris=['緊急','高','通常','通常','低'];
+  const STEPS=['受付確認','準備','実施','確認・検査','完了'];
+  return Array.from({length:n},(_,i)=>{
+    const dueD=dues[i%dues.length]+rnd(-1,1),ordered=dAgo(rnd(5,20)),due=dFrom(dueD);
+    const pri=pick(pris),totalD=Math.max(1,(new Date(due)-new Date(ordered))/86400000);
+    const prog=dueD<0?rnd(60,90):rnd(10,60),stN=rnd(3,5),used=STEPS.slice(0,stN),doneN=Math.floor(used.length*(prog/100));
+    const steps=used.map((name,si)=>{
+      const sS=new Date(ordered);sS.setDate(sS.getDate()+Math.floor(totalD/used.length*si));
+      const sE=new Date(ordered);sE.setDate(sE.getDate()+Math.floor(totalD/used.length*(si+1)));
+      const st=si<doneN?'完了':si===doneN?'進行中':'未着手';
+      return {name,start:sS.toISOString().slice(0,10),end:sE.toISOString().slice(0,10),status:st,progress:st==='完了'?100:st==='進行中'?rnd(20,80):0,person:pick(IND_PERSONS),note:''};
+    });
+    const os=steps.every(s=>s.status==='完了')?'完了':steps.some(s=>s.status==='進行中'||s.status==='完了')?'進行中':'未着手';
+    return {id:4000+i,no:'ORD-'+new Date().getFullYear()+'-'+String(i+1).padStart(3,'0'),client:IND_CLIENTS[i%IND_CLIENTS.length],product:IND_PRODUCTS[i%IND_PRODUCTS.length],qty:rnd(1,500),ordered,due,priority:pri,person:pick(IND_PERSONS),line:pick(IND_LINES),memo:'',steps,status:os,progress:Math.round(steps.filter(s=>s.status==='完了').length/steps.length*100),createdAt:new Date().toLocaleString('ja-JP')};
+  });
+}
+
+function makeSkills(){
+  const now=Date.now();
+  const workers=IND_WORKERS.map((w,i)=>{return {id:now+i,...w};  });
+  const procs=IND_SKILL_PROCS.map((p,i)=>{return {id:now+100+i,...p};  });
+  const skills={};
+  workers.forEach((w,wi)=>{skills[w.id]={};procs.forEach((p,pi)=>{skills[w.id][p.id]=IND_SKILL_LEVELS[wi]?.[pi]||0;});});
+  return {workers,procs,skills};
+}
+
+async function loadAll(){
+  document.getElementById('btn-load').disabled=true;
+  document.getElementById('log').textContent='';setProg(0);
+  setLog('▶ デモデータを生成中...');await sleep(200);
+  const qcN=parseInt(document.getElementById('qc-n').value)||15;
+  const eqN=parseInt(document.getElementById('eq-n').value)||8;
+  const prodN=parseInt(document.getElementById('prod-n').value)||30;
+  const ordN=parseInt(document.getElementById('ord-n').value)||10;
+  const qc=makeQC(qcN);saveKey('qc_recs',qc);setLog('✓ 記録：'+qc.length+'件');setProg(20);await sleep(200);
+  const {eqs,hists}=makeEQ(eqN);saveKey('eq2_eqs',eqs);saveKey('eq2_hists',hists);saveKey('eq2_scheds',[]);setLog('✓ 設備・機器：'+eqs.length+'台');setProg(40);await sleep(200);
+  const prods=makeProd(prodN);saveKey('prod_recs',prods);setLog('✓ 実績：'+prods.length+'件');setProg(60);await sleep(200);
+  const orders=makeOrders(ordN);saveKey('sd_orders',orders);setLog('✓ 案件：'+orders.length+'件');setProg(80);await sleep(200);
+  const {workers,procs,skills}=makeSkills();saveKey('sm_workers',workers);saveKey('sm_procs',procs);saveKey('sm_skills',skills);setLog('✓ スキルマップ：'+workers.length+'名 × '+procs.length+'項目');setProg(100);await sleep(200);
+  setLog('\n✅ 投入完了！各ページで確認してください。');
+  showSummary(qc.length,eqs.length,prods.length,orders.length);
+  document.getElementById('btn-load').disabled=false;
+}
+function checkStatus(){const q=(loadKey('qc_recs')||[]).length,e=(loadKey('eq2_eqs')||[]).length,p=(loadKey('prod_recs')||[]).length,o=(loadKey('sd_orders')||[]).length;document.getElementById('log').textContent='現在のデータ:\n  記録：'+q+'件\n  設備：'+e+'台\n  実績：'+p+'件\n  案件：'+o+'件';showSummary(q,e,p,o);}
+function clearAll(){if(!confirm('全データを削除しますか？'))return;['qc_recs','eq2_eqs','eq2_hists','eq2_scheds','prod_recs','sd_orders','sm_workers','sm_procs','sm_skills'].forEach(k=>localStorage.removeItem(k));document.getElementById('log').textContent='クリアしました。';document.getElementById('prog').style.width='0%';document.getElementById('summary').style.display='none';}
+function showSummary(q,e,p,o){document.getElementById('sm0').textContent=q;document.getElementById('sm1').textContent=e;document.getElementById('sm2').textContent=p;document.getElementById('sm3').textContent=o;document.getElementById('summary').style.display='grid';}
+checkStatus();
+</script>
+</body>
+</html>
